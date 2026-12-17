@@ -26,7 +26,16 @@ const db = mongoClient.db("assignment_8");
 const eventsCollection = db.collection("events");
 const joinCollection = db.collection("join");
 
-app.post("/create-event", async (req, res) => {
+const verifyApi = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (authHeader !== "user logged in") {
+    return res.status(401).send({ message: "Unauthorized access" });
+  }
+  console.log("API verified");
+  next();
+};
+
+app.post("/create-event", verifyApi, async (req, res) => {
     const data = req.body;
 
     const result = await eventsCollection.insertOne(data);
@@ -41,14 +50,14 @@ app.get("/events", async (req, res) => {
     res.send(result);
 });
 
-app.get("/events/:id", async (req, res) => {
+app.get("/events/:id", verifyApi, async (req, res) => {
     const { id } = req.params;
     const result = await eventsCollection.findOne({ _id: new ObjectId(id) });
     res.send(result);
 });
 
 
-app.patch("/events/:id", async (req, res) => {
+app.patch("/events/:id", verifyApi, async (req, res) => {
     const { id } = req.params;
     const updateddata = req.body;
     const result = await eventsCollection.updateOne(
@@ -58,7 +67,7 @@ app.patch("/events/:id", async (req, res) => {
     res.json(result);
   });
 
-app.delete('/events/:id', async (req, res) => {
+app.delete('/events/:id', verifyApi, async (req, res) => {
     const { id } = req.params;
     const result = await eventsCollection.deleteOne({ _id: new ObjectId(id) });
     res.json(result);
