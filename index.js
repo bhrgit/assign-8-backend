@@ -2,6 +2,7 @@ import express from "express";
 import { MongoClient, ObjectId } from 'mongodb';
 import 'dotenv/config'
 import cors from "cors";
+import { createRemoteJWKSet } from 'jose';
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -26,16 +27,22 @@ const db = mongoClient.db("assignment_8");
 const eventsCollection = db.collection("events");
 const joinCollection = db.collection("join");
 
-const verifyApi = (req, res, next) => {
+const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (authHeader !== "user logged in") {
+  
+  if (!authHeader) {
     return res.status(401).send({ message: "Unauthorized access" });
   }
-  console.log("API verified");
+  const token = authHeader.split(" ")[1];
+  // console.log(token);
+  if(!token) {
+    return res.status(401).send({ message: "Unauthorized access" });
+  }
+  const JWKS = createRemoteJWKSet(new URL("http://localhost:3000/api/auth/jwks"));
   next();
 };
 
-app.post("/create-event", verifyApi, async (req, res) => {
+app.post("/create-event", verifyToken, async (req, res) => {
     const data = req.body;
 
     const result = await eventsCollection.insertOne(data);
@@ -50,14 +57,14 @@ app.get("/events", async (req, res) => {
     res.send(result);
 });
 
-app.get("/events/:id", verifyApi, async (req, res) => {
+app.get("/events/:id",  async (req, res) => {
     const { id } = req.params;
     const result = await eventsCollection.findOne({ _id: new ObjectId(id) });
     res.send(result);
 });
 
 
-app.patch("/events/:id", verifyApi, async (req, res) => {
+app.patch("/events/:id", verifyToken, async (req, res) => {
     const { id } = req.params;
     const updateddata = req.body;
     const result = await eventsCollection.updateOne(
@@ -67,7 +74,7 @@ app.patch("/events/:id", verifyApi, async (req, res) => {
     res.json(result);
   });
 
-app.delete('/events/:id', verifyApi, async (req, res) => {
+app.delete('/events/:id', verifyToken, async (req, res) => {
     const { id } = req.params;
     const result = await eventsCollection.deleteOne({ _id: new ObjectId(id) });
     res.json(result);
@@ -83,13 +90,13 @@ app.post("/join-event", async (req, res) => {
     res.send(result);
 });
 
-app.get("/my-events/:email", async (req, res) => {
+app.get("/my-events/:email", verifyToken, async (req, res) => {
     const { email } = req.params;
     const result = await joinCollection.find({ userEmail: email }).toArray();
     res.send(result);
 });
 
-app.delete("/my-events/:id", async (req, res) => {
+app.delete("/my-events/:id", verifyToken, async (req, res) => {
     const { id } = req.params;
     const result = await joinCollection.deleteOne({ eventId: id });
     res.send(result);
