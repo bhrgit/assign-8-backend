@@ -2,7 +2,7 @@ import express from "express";
 import { MongoClient, ObjectId } from 'mongodb';
 import 'dotenv/config'
 import cors from "cors";
-import { createRemoteJWKSet } from 'jose';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -27,7 +27,7 @@ const db = mongoClient.db("assignment_8");
 const eventsCollection = db.collection("events");
 const joinCollection = db.collection("join");
 
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   
   if (!authHeader) {
@@ -39,7 +39,13 @@ const verifyToken = (req, res, next) => {
     return res.status(401).send({ message: "Unauthorized access" });
   }
   const JWKS = createRemoteJWKSet(new URL("http://localhost:3000/api/auth/jwks"));
+  try {
+  const {payload} = await jwtVerify(token, JWKS);
   next();
+  } catch (err) {
+    return res.status(500).send({ message: "Server error" });
+  }
+    
 };
 
 app.post("/create-event", verifyToken, async (req, res) => {
