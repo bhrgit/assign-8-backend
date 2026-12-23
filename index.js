@@ -69,6 +69,10 @@ app.get("/events/:id",  async (req, res) => {
     res.send(result);
 });
 
+app.get("/upcomingEvents", async (req, res) => {
+    const result = await eventsCollection.find().limit(6).toArray();
+    res.send(result);
+});
 
 app.patch("/events/:id", verifyToken, async (req, res) => {
     const { id } = req.params;
@@ -108,6 +112,11 @@ app.delete("/my-events/:id", verifyToken, async (req, res) => {
     res.send(result);
 });
 
+app.get("/manage-event/:email", verifyToken, async (req, res) => {
+    const { email } = req.params;
+    const result = await eventsCollection.find({ creatorEmail: email }).toArray();
+    res.send(result);
+});
 // http://localhost:8000/events/create-event
 
 app.get("/", (req, res) => {
