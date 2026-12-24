@@ -120,12 +120,11 @@ app.get("/manage-event/:email", verifyToken, async (req, res) => {
 // http://localhost:8000/events/create-event
 
 app.get("/", (req, res) => {
-  res.send("Hello, World!");
+  res.send({ message: "Server is running fine!" });
 });
 
-
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-}); 
+  console.log(`Server is running at ${PORT}`);
+});
 
-export default app;
+export default app
